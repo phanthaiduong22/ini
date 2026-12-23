@@ -1,0 +1,44 @@
+name: Verify regression
+on:
+  push:
+    branches: [verify/preserve-section-references-nil]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
+        with:
+          ref: e15429f9e15bf5e75782c3fdfc820761028f18a6
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-go@4dc6199c7b1a012772edbd06daecab0f50c9053c
+        with:
+          go-version: stable
+          cache: false
+      - name: Check revision and formatting
+        run: |
+          go version
+          git log -1 --format='%H %an <%ae> %cn <%ce>'
+          test "$(git rev-parse HEAD)" = "e15429f9e15bf5e75782c3fdfc820761028f18a6"
+          test "$(git rev-parse HEAD^)" = "4370d6bb9f1122ef9c1667977f15b754870574f2"
+          test -z "$(gofmt -l manage.go ini_test.go)"
+      - name: Reproduce on the original code with the new test
+        run: |
+          git restore --source=HEAD^ -- manage.go
+          if go test -count=1 -v -run '^TestStringMapKeepsVariableReferences$' . > "$RUNNER_TEMP/before.log" 2>&1; then
+            cat "$RUNNER_TEMP/before.log"
+            exit 1
+          fi
+          cat "$RUNNER_TEMP/before.log"
+          grep -F -- '--- FAIL: TestStringMapKeepsVariableReferences' "$RUNNER_TEMP/before.log"
+          git restore -- manage.go
+          git diff --exit-code
+      - name: Verify the fix
+        run: |
+          go test -count=1 -v -run '^TestStringMapKeepsVariableReferences$' .
+          go vet .
+      - name: Run the suite with the race detector
+        run: go test -race -count=1 ./...
