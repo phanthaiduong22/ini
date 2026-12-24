@@ -12,6 +12,20 @@ import (
 	"github.com/gookit/ini/v2/parser"
 )
 
+func TestVariableDelimitersAfterReset(t *testing.T) {
+	c := ini.NewWithOptions(ini.ParseVar)
+	assert.NoErr(t, c.LoadStrings("name = first\nref = %(name)s"))
+	assert.Eq(t, "first", c.Get("ref"))
+
+	c.Reset()
+	c.WithOptions(func(o *ini.Options) {
+		o.VarOpen, o.VarClose = "{{", "}}"
+	})
+	assert.NoErr(t, c.LoadStrings("name = second\nref = {{name}}\nold = %(name)s"))
+	assert.Eq(t, "second", c.Get("ref"))
+	assert.Eq(t, "%(name)s", c.Get("old"))
+}
+
 func Example() {
 	// config, err := LoadFiles("testdata/tesdt.ini")
 	// LoadExists will ignore not exists file

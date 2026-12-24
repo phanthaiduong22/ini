@@ -152,6 +152,8 @@ func (c *Ini) WithOptions(opts ...func(*Options)) {
 	for _, opt := range opts {
 		opt(c.opts)
 	}
+	// The variable delimiters or section separator may have changed.
+	c.varRegex = nil
 }
 
 // DefSection get default section name
