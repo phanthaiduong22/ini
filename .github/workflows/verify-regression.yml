@@ -1,0 +1,30 @@
+name: Verify regression
+on:
+  push:
+    branches: [verify/load-custom-default]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
+        with:
+          ref: 9232274a57c150e18c957fae13676410501161c5
+          fetch-depth: 3
+          persist-credentials: false
+      - uses: actions/setup-go@4dc6199c7b1a012772edbd06daecab0f50c9053c
+        with:
+          go-version: stable
+          cache: false
+      - run: |
+          test -z "$(gofmt -l load_custom_default_test.go)"
+          git restore --source=HEAD^ -- parse.go
+          if go test -count=1 -run '^TestLoadCustomDefault$' ./ > "$RUNNER_TEMP/before" 2>&1; then exit 1; fi
+          cat "$RUNNER_TEMP/before"
+          grep -F -- '--- FAIL: TestLoadCustomDefault' "$RUNNER_TEMP/before"
+          git restore -- parse.go
+          go test -count=1 -run '^TestLoadCustomDefault$' ./
+          go vet ./
+          go test -race -count=1 ./...
