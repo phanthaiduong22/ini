@@ -1,0 +1,30 @@
+name: Verify regression
+on:
+  push:
+    branches: [verify/set-default-section]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
+        with:
+          ref: 2e88b10c13cbbb04c1abc2fd7cb3ace75f2bb319
+          fetch-depth: 3
+          persist-credentials: false
+      - uses: actions/setup-go@4dc6199c7b1a012772edbd06daecab0f50c9053c
+        with:
+          go-version: stable
+          cache: false
+      - run: |
+          test -z "$(gofmt -l set_default_section_test.go)"
+          git restore --source=HEAD^ -- manage.go
+          if go test -count=1 -run '^TestSetDefaultSection$' . > "$RUNNER_TEMP/before" 2>&1; then exit 1; fi
+          cat "$RUNNER_TEMP/before"
+          grep -F -- '--- FAIL: TestSetDefaultSection' "$RUNNER_TEMP/before"
+          git restore -- manage.go
+          go test -count=1 -run '^TestSetDefaultSection$' .
+          go vet .
+          go test -race -count=1 ./...
