@@ -34,7 +34,9 @@ func (c *Ini) parse(str string) (err error) {
 func (c *Ini) valueCollector(section, key, val string, _ bool) {
 	if c.opts.IgnoreCase {
 		key = strings.ToLower(key)
-		section = strings.ToLower(section)
+		if section != c.opts.DefSection {
+			section = strings.ToLower(section)
+		}
 	}
 
 	// backup value on contains var, use for export
