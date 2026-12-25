@@ -152,6 +152,7 @@ func (c *Ini) tryInt64(key string, bitSize int) (value int64, ok bool) {
 	value, err := strconv.ParseInt(strVal, 10, bitSize)
 	if err != nil {
 		c.err = err
+		value = 0
 	}
 	return
 }
