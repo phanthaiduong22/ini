@@ -363,6 +363,9 @@ func (c *Ini) NewSection(name string, values map[string]string) (err error) {
 		values = mapKeyToLower(values)
 	}
 	for key := range c.data[name] {
+		if _, kept := values[key]; !kept {
+			delete(c.comments, name+"_"+key)
+		}
 		delete(c.rawBak, rawValueKey{name, key})
 	}
 	for key := range values {
