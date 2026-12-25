@@ -152,6 +152,9 @@ func (c *Ini) WithOptions(opts ...func(*Options)) {
 	for _, opt := range opts {
 		opt(c.opts)
 	}
+	if c.opts.IgnoreCase {
+		c.opts.DefSection = strings.ToLower(c.opts.DefSection)
+	}
 }
 
 // DefSection get default section name
